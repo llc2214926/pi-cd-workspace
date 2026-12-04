@@ -1,15 +1,10 @@
 # Optional safe-switch host patch / 可选安全切换宿主补丁
 
-`pi-1.7.0-workspace-switch.patch` targets **Pi v1.7.0**, commit `fb0fe823539f6d04850f6e34748c01f01f212e1f` in <https://github.com/earendil-works/pi>. The patch changes only host runtime code and is not an upstream release.
+`pi-1.8.0-workspace-switch.patch` targets **Pi v1.8.0**, commit `867444aa64f64a5dd69efe74a620530fa5fd37ea` in <https://github.com/earendil-works/pi>. The patch changes only host runtime code and is not an upstream release. It preserves Pi 1.8.0's custom session directory handling when switching or creating sessions.
 
-该补丁仅面向上述固定的 Pi v1.7.0 提交。原版 Pi 1.7.0 及以上仍可直接使用扩展，不需要补丁。
+**Optional, not installed by default / 可选，默认不安装。** Stock Pi >=1.8.0 uses the original switching flow; missing patch APIs do not block directory commands. Installing or reloading the extension never applies this patch. / 原版 Pi >=1.8.0 直接使用原切换流程，不会因缺少补丁接口而拒绝目录命令。安装或重载扩展不会改写 Pi 宿主。
 
-**Optional, not installed by default.** Installing or reloading the extension never applies this patch.
-Stock Pi keeps the original directory-switching behavior; missing patch APIs do not block any directory command.
-Only follow the build steps below if you choose the additional shell and shutdown-snapshot safeguards.
-
-**此补丁可选，默认不安装。** 扩展不会自动应用补丁或改写当前 Pi 安装。没有补丁时，三个目录命令按原逻辑执行；
-手动使用带补丁的宿主后，才会自动使用增强接口。此补丁尚非上游功能，不要应用于未列出的版本。
+The old `pi-1.7.0-workspace-switch.patch` is retained only as a historical reference; do not apply it to Pi 1.8.0. / 旧版 1.7.0 补丁仅保留为历史参考，不要用于 1.8.0。
 
 ## Why / 原因
 
@@ -29,12 +24,12 @@ Set `EXTENSION` to this extension's absolute path and check the pinned commit be
 
 ```bash
 EXTENSION=/absolute/path/to/pi-cd-workspace
-PI_VERSION=1.7.0
+PI_VERSION=1.8.0
 git clone --branch "v$PI_VERSION" --depth 1 https://github.com/earendil-works/pi.git pi-workspace-host
 cd pi-workspace-host
 git rev-parse HEAD  # must match the pinned commit above
-git apply --check "$EXTENSION/patches/pi-1.7.0-workspace-switch.patch"
-git apply "$EXTENSION/patches/pi-1.7.0-workspace-switch.patch"
+git apply --check "$EXTENSION/patches/pi-1.8.0-workspace-switch.patch"
+git apply "$EXTENSION/patches/pi-1.8.0-workspace-switch.patch"
 npm ci --ignore-scripts
 ```
 
@@ -80,7 +75,8 @@ Build once after applying the patch; `/reload` alone cannot update the host runt
 
 ## Verification / 验证记录
 
-- Tested on stock Pi 1.7.0 and the patched v1.7.0 checkout. The patch passed the offline build and 96 focused tests, including a running child shell, a final snapshot after shutdown hooks, and the session replacement lifecycle.
+- The 1.8.0 patch passes `git apply --check` against the pinned commit. Full patched-host build and real-terminal acceptance have not been rerun.
+- The previous 1.7.0 patch passed an offline build and 96 focused checks. These historical results do not verify the 1.8.0 patch.
 - The npm package contains only extension source, documentation and the optional patch; no test code or generated Pi build.
 
 ## Limits / 限制

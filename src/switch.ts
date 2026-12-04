@@ -30,7 +30,7 @@ export function requireIdle(ctx: Pick<WorkspaceCommandContext, "isIdle" | "hasPe
 // 公开的只读会话接口不包含存储状态查询；访问前确认宿主提供所需方法。
 export function persistentManager(ctx: Pick<ExtensionContext, "sessionManager">): SessionManager {
   const manager = ctx.sessionManager as SessionManager;
-  if (typeof manager.isPersisted !== "function" || typeof manager.usesDefaultSessionDir !== "function"
+  if (typeof manager.isPersisted !== "function" || typeof manager.getCustomSessionDir !== "function"
     || !manager.isPersisted() || !manager.getSessionFile()) throw new WorkspaceError("sessionNotPersisted");
   return manager;
 }
@@ -64,8 +64,7 @@ export class SessionPreparationError extends Error {
 
 export function prepareSessionMove(manager: SessionManager, target: string): { destination: string } {
   const entries = sessionMoveEntries(manager, target);
-  const destinationManager = SessionManager.create(target,
-    manager.usesDefaultSessionDir() ? undefined : manager.getSessionDir(), { id: manager.getSessionId() });
+  const destinationManager = SessionManager.create(target, manager.getCustomSessionDir(), { id: manager.getSessionId() });
   return writeSessionSnapshot(destinationManager, entries, manager.getSessionFile());
 }
 
@@ -98,8 +97,7 @@ export function finalizeSessionMove(manager: ExtensionContext["sessionManager"],
 }
 
 export function prepareEmptySession(manager: SessionManager, target: string): { destination: string; sessionId: string } {
-  const destinationManager = SessionManager.create(target,
-    manager.usesDefaultSessionDir() ? undefined : manager.getSessionDir());
+  const destinationManager = SessionManager.create(target, manager.getCustomSessionDir());
   // 只写新宿主头部，不复制旧 ID、parentSession、消息、分支、名称或扩展状态。
   const header = destinationManager.getHeader()!;
   return { ...writeSessionSnapshot(destinationManager, [header], manager.getSessionFile()), sessionId: header.id };
@@ -107,6 +105,8 @@ export function prepareEmptySession(manager: SessionManager, target: string): { 
 
 function writeSessionSnapshot(manager: SessionManager, entries: FileEntry[], source?: string): { destination: string } {
   const content = `${entries.map((entry) => JSON.stringify(entry)).join("\n")}\n`;
+  // Pi 1.8 起只在宿主写入会话时建目录；此处自行写快照，也必须创建目录。
+  fs.mkdirSync(manager.getSessionDir(), { recursive: true, mode: 0o700 });
   const timestamp = Date.now();
   for (let attempt = 0; attempt < 100; attempt++) {
     const fileTimestamp = new Date(timestamp + attempt).toISOString().replace(/[:.]/g, "-");

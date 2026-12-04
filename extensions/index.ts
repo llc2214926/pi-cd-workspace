@@ -6,7 +6,7 @@ import { describeError, getMessages, isLanguage, type Language } from "../src/i1
 import { loadLanguage, saveLanguage } from "../src/language.ts";
 
 export default function cdWorkspaceExtension(pi: ExtensionAPI) {
-  if (!isSupportedPiVersion(VERSION)) throw new Error("pi-cd-workspace requires Pi >=1.7.0 (stable)");
+  if (!isSupportedPiVersion(VERSION)) throw new Error("pi-cd-workspace requires Pi >=1.8.0 (stable)");
   let commands: DirectoryCommands | undefined;
   let language: Language = "zh", agentDir = "";
   let generation = 0, languageGeneration = 0;
